@@ -36,7 +36,12 @@ jobs:
       with:
         java-version: '21'
         distribution: 'temurin'
-        cache: maven
+    - name: Cache Maven repository of this server
+      uses: actions/cache@v6.1.0
+      with:
+        path: ~/.m2/repository
+        key: maven-${{matrix.server}}-${{hashFiles('pom.xml')}}
+        restore-keys: maven-${{matrix.server}}-
     - name: Set up PostgreSQL (already provided by ubuntu-latest)
       if: matrix.database == 'PostgreSQL'
       run: |
@@ -84,7 +89,7 @@ jobs:
           sleep 15
         done
     - name: Test with Maven
-      run: mvn -B verify -DskipUTs=false -DskipITs=false -Dmaven.javadoc.skip=true -Dtest.database=${{matrix.database}} -P ${{matrix.server}}
+      run: mvn -B verify -DskipUTs=false -DskipITs=false -Dmaven.javadoc.skip=true -Daether.connector.http.retryHandler.count=8 -Dtest.database=${{matrix.database}} -P ${{matrix.server}}
 
   deploy:
     name: Deploy SNAPSHOT
